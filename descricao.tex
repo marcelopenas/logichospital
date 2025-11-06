@@ -1,0 +1,122 @@
+\documentclass{article}
+\usepackage{graphicx, logicproof, amsmath} % Required for inserting images
+\usepackage[a4paper, margin=0.75in]{geometry}
+
+\title{\vspace{-2cm}APS}
+\author{Marcelo Penas }
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Descrições}
+
+\subsection{Constantes}
+
+$j = \text{João}$\\
+$m = \text{Maria}$\\
+$s = \text{Silva}$\\
+$p = \text{Paulo}$\\
+$f = \text{Febre}$\\
+$b = \text{Pressão baixa}$\\
+$l_n = \text{Leito}_n$\\
+$t_n = \text{Tratamento}_n$\\
+
+\subsection{Predicados}
+
+$P(x) = \text{x é um paciente}$\\
+$M(x) = \text{x é um medico}$\\
+$E(x) = \text{x é um enfermeiro}$\\
+$L(x) = \text{x é um leito}$\\
+$T(x) = \text{x é um tratamento}$\\
+$S(x, y) = \text{x apresenta sintoma y}$\\
+$N(x, y) = \text{x necessita tratamento y}$\\
+$R(x) = \text{x  esta em risco}$\\
+$D(x,y) = \text{x esta designado a y}$
+
+\subsection{Premissas}
+
+$P(j) = \text{João é um paciente.}$\\
+$P(m) = \text{Maria é uma paciente.}$\\
+$M(s) = \text{Silva é um medico}$\\
+$E(p) = \text{Paulo é um enfermeiro}$\\
+$L(l_1) = \text{Leito 1 é um leito.}$\\
+$S(j,f) = \text{João tem o sintoma Febre.}$\\
+$S(m,b) = \text{Maria tem o sintoma Pressão Baixa.}$\\
+$D(s,j) = \text{Silva esta designado a João}$\\
+$D(m,l_1) = \text{Maria esta designada ao leito 1}$\\
+$D(p,l_1) = \text{Paulo esta designado ao leito 1}$\\
+$\forall x (P(x) \land S(x,f) \implies R(x)) = \text{Todo paciente que tem Febre está em Risco.}$\\
+$\forall x (P(x) \land S(x,b) \implies R(x)) = \text{Todo paciente que tem Pressão Baixa está em Risco.}$\\
+$\forall x (P(x) \land R(x) \implies \exists y (T(y) \land N(x,y))) = \text{Todo paciente que esta em risco necessita um tratamento}$\\
+$\forall x (M(x) \implies \neg E(x)) = \text{Toda pessoa que for medico não é enfermeiro}$\\
+$\forall x \exists y (P(x) \land (M(y) \lor E(y)) \implies D(x,y)) \text{Todo paciente tem um medico ou um enfermeiro designado a ele}$\\
+$\exists x (P(x) \land R(x)) = \text{Existe pelo menos um paciente em risco}$\\
+$ \forall x \forall y \forall z ((M(x) \lor E(x)) \land P(y) \land L(z) \land D(x,z) \land D(y,z) \implies D(x,y) )  = $\\
+Qualquer medico ou enfermeiro que esteja designado a um leito e um paciente esteja designado ao mesmo leito
+então o medico ou enfermeiro esta designado a esse paciente\\
+$\exists x \exists y (N(x) \land E(y)) = \text{Existe pelo menos um medico e um enfermeiro}$\\
+$\exists x \forall y (P(y) \land L(x) \land \neg D(y,x) ) = \text{Existe pelo menos um leito desocupado por um paciente}$
+
+\newpage
+\section{Deduções}
+
+\subsection{}{Maria esta em risco }
+
+$P(m), S(m,b), \forall x (P(x) \land S(x,b) \implies R(x)) \top R(m)$
+
+\begin{logicproof}{2}
+    P(m) & premissa\\
+    S(m,b) & premissa\\
+    \forall x (P(x) \land S(x,b) \implies R(x)) & premissa\\
+    P(m) \land S(m,b) & $\land\mathrm{i}_1$, 1\\
+    \begin{subproof}
+        P(m) \land S(m,b) \implies R(m) & \text{suposição}, 3\\
+        R(m) & MP, 5
+    \end{subproof}
+    R(m) & $\forall\mathrm{e}$, 5--6
+\end{logicproof}
+
+\subsection{}{Paulo não e medico e esta designado a Maria}
+
+$E(p), P(m) ,L(l_1) ,D(p,l_1) ,D(m,l_1) \top \neg M(p) \land D(p,m)$
+
+\begin{logicproof}{3}
+    E(p) & premissa\\
+    P(m) & premissa\\
+    L(l_1) & premissa\\
+    D(p,l_1) & premissa\\
+    D(m,l_1) & premissa\\
+    \forall x (M(x) \implies \neg E(x)) & premissa\\
+    \forall x \forall y \forall z ((M(x) \lor E(x)) \land P(y) \land L(z) \land D(x,z) \land D(y,z) \implies D(x,y) ) & premissa\\
+    \begin{subproof}
+        \llap{$x_0\quad$} M(p) \implies \neg E(p) & x especifico 6\\
+        \neg \neg E(p) \implies \neg M(p) & \text{equivalência notável}, 7\\
+        E(p) \implies \neg M(p) & $\neg\mathrm{_e}$, 8\\
+        \neg M(p) & MP, 1, 10
+    \end{subproof}
+    \neg M(p) & $\forall\mathrm{e}$, 8--11\\
+    \begin{subproof}
+        \forall y \forall z ((M(p) \lor E(p)) \land P(y) \land L(z) \land D(p,z) \land D(y,z) \implies D(p,y) ) & x especifico 7 (p)\\
+        \begin{subproof}
+            \forall z ((M(p) \lor E(p)) \land P(m) \land L(z) \land D(p,z) \land D(m,z) \implies D(p,m) ) & y especifico 14 (m)\\
+            \begin{subproof}
+                ((M(p) \lor E(p)) \land P(m) \land L(l_1) \land D(p,z) \land D(m,l_1) \implies D(p,m) ) & z especifico 15 ($l_1$)\\
+                (M(p) \lor E(p)) & $\lor\mathrm{i}_2$, 1\\
+                (M(p) \lor E(p)) \land P(m) & $\land\mathrm{i}_2$, 2, 16\\
+                (M(p) \lor E(p)) \land P(m) \land L(l_1) & $\land\mathrm{i}_2$, 3, 17\\
+                (M(p) \lor E(p)) \land P(m) \land L(l_1) \land D(p,z) & $\land\mathrm{i}_2$, 5, 18\\
+                (M(p) \lor E(p)) \land P(m) \land L(l_1) \land D(p,z) \land D(m,l_1) & $\land\mathrm{i}_2$, 5, 19\\
+                D(p,m) & MP 20, 15
+            \end{subproof}
+            D(p,m) & $\forall\mathrm{e}$, 15--21
+        \end{subproof}
+        D(p,m) & $\forall\mathrm{e}$, 14--22
+    \end{subproof}
+    D(p,m) & $\forall\mathrm{e}$, 13--23\\
+    \neg M(p) \land D(p,m) & $\land\mathrm{_i}_1, 12,24$
+\end{logicproof}
+
+\end{document}
+
