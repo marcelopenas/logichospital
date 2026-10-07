@@ -1,0 +1,325 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage[a4paper,margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{logicproof}
+\usepackage{xcolor}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+
+\definecolor{prologred}{HTML}{EF2D22}
+\definecolor{darkblue}{HTML}{17365D}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=darkblue,
+    urlcolor=prologred,
+    citecolor=darkblue,
+    pdftitle={Descrição do Sistema Lógico - Logic Hospital},
+    pdfauthor={Marcelo Peñas}
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\textit{Logic Hospital}}
+\rhead{\textit{Descrição do sistema lógico}}
+\cfoot{\thepage}
+\setlength{\headheight}{14pt}
+
+\title{
+    \vspace{-1cm}
+    \textbf{\color{darkblue}Descrição do Sistema Lógico}\\[0.3cm]
+    \large Logic Hospital
+}
+\author{Marcelo Peñas}
+\date{5 de novembro de 2025}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este relatório descreve uma pequena simulação hospitalar implementada em
+Prolog. O objetivo não é construir um sistema médico real, mas experimentar
+programação declarativa, representação de conhecimento e deduções em lógica de
+primeira ordem. As seções seguintes apresentam o vocabulário do domínio, as
+premissas codificadas no programa e algumas conclusões obtidas a partir delas.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introdução}
+
+Em um programa imperativo, normalmente descrevemos uma sequência de passos
+para chegar a um resultado. Em Prolog, descrevemos fatos e relações; o
+interpretador procura uma prova para as consultas feitas pelo usuário. Nesta
+atividade, o domínio hospitalar serve como um exemplo concreto para observar
+unificação, busca com retrocesso, regras e negação por falha.
+
+O arquivo \texttt{sim.pl} contém a implementação executável. Este documento
+apresenta a interpretação lógica dessa implementação e registra algumas
+deduções que podem ser verificadas diretamente no interpretador.
+
+\section{Descrição do domínio}
+
+O cenário possui pacientes, profissionais de saúde, leitos, sintomas e
+tratamentos. Os nomes usados no código são mantidos em português para
+preservar a notação original da atividade.
+
+\subsection{Constantes}
+
+A tabela abaixo relaciona as constantes simbólicas usadas nas fórmulas aos
+elementos do cenário.
+
+\begin{center}
+\begin{tabular}{>{\(\displaystyle}c<{\)} l}
+\toprule
+\textbf{Constante} & \textbf{Interpretação}\\
+\midrule
+j & João\\
+m & Maria\\
+s & Silva\\
+p & Paulo\\
+f & Febre\\
+b & Pressão baixa\\
+l_1,\ l_2 & Leito 1 e Leito 2\\
+t_1 & Tratamento 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Predicados}
+
+Os predicados representam propriedades e relações do domínio:
+
+\begin{center}
+\begin{tabular}{>{\(\displaystyle}c<{\)} p{9cm}}
+\toprule
+\textbf{Predicado} & \textbf{Significado}\\
+\midrule
+P(x) & $x$ é um paciente.\\
+M(x) & $x$ é um médico.\\
+E(x) & $x$ é um enfermeiro.\\
+L(x) & $x$ é um leito.\\
+T(x) & $x$ é um tratamento.\\
+S(x,y) & $x$ apresenta o sintoma $y$.\\
+R(x) & $x$ está em risco.\\
+D(x,y) & $x$ está designado a $y$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Premissas e fatos}
+
+As premissas são os dados iniciais da simulação. Em Prolog, elas aparecem
+como fatos, isto é, cláusulas sem corpo. A partir delas, as regras podem
+produzir novas relações sem que seja necessário enumerar cada conclusão
+manualmente.
+
+\begin{align*}
+P(j) & && \text{João é um paciente.}\\
+P(m) & && \text{Maria é uma paciente.}\\
+M(s) & && \text{Silva é um médico.}\\
+E(p) & && \text{Paulo é um enfermeiro.}\\
+L(l_1),\ L(l_2) & && \text{Existem dois leitos.}\\
+S(j,f) & && \text{João apresenta febre.}\\
+S(m,b) & && \text{Maria apresenta pressão baixa.}\\
+D(s,j) & && \text{Silva está designado diretamente a João.}\\
+D(m,l_1) & && \text{Maria está designada ao leito 1.}\\
+D(p,l_1) & && \text{Paulo está designado ao leito 1.}\\
+T(t_1) & && \text{Existe um tratamento disponível.}
+\end{align*}
+
+\section{Regras de inferência}
+
+As regras abaixo traduzem as relações que podem ser deduzidas a partir dos
+fatos. A variável sublinhada em Prolog, como em \texttt{\_Y}, representa um
+valor que precisa existir, mas cujo nome não será reutilizado.
+
+\subsection{Risco por sintoma}
+
+Um paciente está em risco quando apresenta febre ou pressão baixa:
+
+\[
+\forall x\bigl(P(x)\land(S(x,f)\lor S(x,b))\implies R(x)\bigr).
+\]
+
+Essa fórmula corresponde à regra Prolog:
+
+\begin{verbatim}
+risco(X) :- paciente(X),
+            (sintoma(X, febre) ; sintoma(X, baixa)).
+\end{verbatim}
+
+\subsection{Necessidade de tratamento}
+
+Todo paciente em risco necessita de algum tratamento disponível:
+
+\[
+\forall x\bigl(P(x)\land R(x)\implies\exists y\,T(y)\bigr).
+\]
+
+No programa, a regra verifica a existência de um tratamento. Ela não associa
+um identificador específico ao paciente; portanto, a conclusão implementada é
+``existe tratamento'', e não uma atribuição individual de tratamento.
+
+\subsection{Designação de profissionais}
+
+Se um médico ou enfermeiro e um paciente ocupam o mesmo leito, o profissional
+é considerado designado ao paciente:
+
+\[
+\begin{aligned}
+\forall x\forall y\forall z\bigl(& (M(x)\lor E(x))\land P(y)\land L(z)\\
+&\land D(x,z)\land D(y,z)\implies D(x,y)\bigr).
+\end{aligned}
+\]
+
+Assim, como Paulo e Maria estão associados ao leito 1, pode-se concluir:
+\[
+E(p),\ P(m),\ L(l_1),\ D(p,l_1),\ D(m,l_1)
+\implies D(p,m).
+\]
+
+\subsection{Designação válida e leito desocupado}
+
+Uma designação é válida quando existe um médico ou enfermeiro designado ao
+paciente:
+
+\[
+\forall x\bigl(P(x)\implies
+\exists y\bigl((M(y)\lor E(y))\land D(y,x)\bigr)\bigr).
+\]
+
+Um leito está desocupado quando não existe paciente designado a ele:
+
+\[
+\exists x\bigl(L(x)\land
+\neg\exists y(P(y)\land D(y,x))\bigr).
+\]
+
+No código Prolog, essa última condição é expressa com negação por falha:
+\texttt{\textbackslash+} sucede quando a consulta interna não pode ser provada.
+
+\section{Deduções}
+
+Esta seção mostra duas provas representativas. Elas não substituem a execução
+do programa; servem para explicitar, passo a passo, como os fatos e as regras
+se combinam.
+
+\subsection{Maria está em risco}
+
+Maria é paciente, apresenta pressão baixa e existe uma regra que transforma
+esse sintoma em risco. A prova original utiliza uma subprova para instanciar
+a regra universal e, em seguida, aplica modus ponens:
+
+\[
+P(m), S(m,b), \forall x(P(x)\land S(x,b)\implies R(x))
+\ \therefore\ R(m).
+\]
+
+\begin{logicproof}{2}
+    P(m) & premissa\\
+    S(m,b) & premissa\\
+    \forall x (P(x) \land S(x,b) \implies R(x)) & premissa\\
+    P(m) \land S(m,b) & $\land\mathrm{i}_1$, 1\\
+    \begin{subproof}
+        P(m) \land S(m,b) \implies R(m) & $\text{suposição}, 3$\\
+        R(m) & $MP, 5$
+    \end{subproof}
+    R(m) & $\forall\mathrm{e}, 5\text{--}6$
+\end{logicproof}
+
+\subsection{Paulo não é médico e está designado a Maria}
+
+Paulo é enfermeiro, portanto não é médico, e está associado ao mesmo leito que
+Maria. A prova original preserva as três instanciações aninhadas da regra
+universal: primeiro para o profissional, depois para a paciente e finalmente
+para o leito.
+
+\[
+E(p), P(m), L(l_1), D(p,l_1), D(m,l_1)
+\ \therefore\ \neg M(p)\land D(p,m).
+\]
+
+\begin{logicproof}{3}
+    E(p) & premissa\\
+    P(m) & premissa\\
+    L(l_1) & premissa\\
+    D(p,l_1) & premissa\\
+    D(m,l_1) & premissa\\
+    \forall x (M(x) \implies \neg E(x)) & premissa\\
+    \forall x \forall y \forall z ((M(x) \lor E(x)) \land P(y) \land L(z) \land D(x,z) \land D(y,z) \implies D(x,y) ) & premissa\\
+    \begin{subproof}
+        \llap{$x_0\quad$} M(p) \implies \neg E(p) & $x\text{ específico }6$\\
+        \neg\neg E(p) \implies \neg M(p) & $\text{equivalência notável}, 7$\\
+        E(p) \implies \neg M(p) & $\neg\mathrm{_e}, 8$\\
+        \neg M(p) & $MP, 1, 10$
+    \end{subproof}
+    \neg M(p) & $\forall\mathrm{e}, 8\text{--}11$\\
+    \begin{subproof}
+        \forall y \forall z ((M(p) \lor E(p)) \land P(y) \land L(z) \land D(p,z) \land D(y,z) \implies D(p,y) ) & $x\text{ específico }7\ (p)$\\
+        \begin{subproof}
+            \forall z ((M(p) \lor E(p)) \land P(m) \land L(z) \land D(p,z) \land D(m,z) \implies D(p,m) ) & $y\text{ específico }14\ (m)$\\
+            \begin{subproof}
+                ((M(p) \lor E(p)) \land P(m) \land L(l_1) \land D(p,z) \land D(m,l_1) \implies D(p,m) ) & $z\text{ específico }15\ (l_1)$\\
+                (M(p) \lor E(p)) & $\lor\mathrm{i}_2, 1$\\
+                (M(p) \lor E(p)) \land P(m) & $\land\mathrm{i}_2, 2, 16$\\
+                (M(p) \lor E(p)) \land P(m) \land L(l_1) & $\land\mathrm{i}_2, 3, 17$\\
+                (M(p) \lor E(p)) \land P(m) \land L(l_1) \land D(p,z) & $\land\mathrm{i}_2, 5, 18$\\
+                (M(p) \lor E(p)) \land P(m) \land L(l_1) \land D(p,z) \land D(m,l_1) & $\land\mathrm{i}_2, 5, 19$\\
+                D(p,m) & $MP\ 20, 15$
+            \end{subproof}
+            D(p,m) & $\forall\mathrm{e}, 15\text{--}21$
+        \end{subproof}
+        D(p,m) & $\forall\mathrm{e}, 14\text{--}22$
+    \end{subproof}
+    D(p,m) & $\forall\mathrm{e}, 13\text{--}23$\\
+    \neg M(p) \land D(p,m) & $\land\mathrm{_i}_1, 12,24$
+\end{logicproof}
+
+\section{Consultas no Prolog}
+
+As conclusões podem ser verificadas carregando o arquivo e executando
+consultas no interpretador SWI-Prolog:
+
+\begin{verbatim}
+?- [sim].
+true.
+
+?- risco(X).
+X = joao ;
+X = maria.
+
+?- designado(Pessoa, maria).
+Pessoa = paulo.
+
+?- leito_desocupado(Leito).
+Leito = leito_2.
+\end{verbatim}
+
+O ponto final encerra a consulta. O ponto e vírgula solicita outra solução,
+explorando o retrocesso automático do Prolog.
+
+\section{Limitações e conclusão}
+
+O modelo é intencionalmente pequeno e didático. Ele não representa prontuários,
+diagnósticos, horários, conflitos de agenda ou decisões clínicas. Sua
+finalidade é demonstrar como uma base de conhecimento pode ser consultada e
+como regras declarativas permitem obter consequências novas a partir de fatos
+iniciais.
+
+As deduções deste relatório podem ser reproduzidas com o arquivo
+\texttt{sim.pl}; os testes automatizados em \texttt{sim\_tests.pl} ajudam a
+verificar que essas conclusões continuam válidas quando o programa é alterado.
+
+\end{document}
